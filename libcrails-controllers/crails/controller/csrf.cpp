@@ -1,4 +1,5 @@
 #include "csrf.hpp"
+#include <crails/context.hpp>
 #include <crails/params.hpp>
 #include <crails/utils/random_string.hpp>
 
@@ -16,27 +17,29 @@ CsrfController::CsrfController(Context& context) : BasicAuthenticationController
 
 void CsrfController::initialize()
 {
+  if (!session["csrf-token"].exists())
+    reset_csrf_token();
   if (must_protect_from_forgery())
     protect_from_forgery();
 }
 
+void CsrfController::reset_csrf_token()
+{
+  session["csrf-token"] = generate_secure_token(16);
+}
+
 void CsrfController::protect_from_forgery()
 {
-  auto verb = request.method();
-
-  // If request contains a body (ie: not get), check for the CSRF token
-  if (verb != Crails::HttpVerb::get && !(check_csrf_token()))
+  if (context->method() != Crails::HttpVerb::get && !(check_csrf_token()))
     throw ExceptionCSRF();
-  // If no CSRF token has been set already, or the request consumed the token, generate a new CSRF token
-  if (verb != Crails::HttpVerb::get || !session["csrf-token"].exists())
-    session["csrf-token"] = generate_random_string(16);
 }
 
 bool CsrfController::check_csrf_token()// const
 {
-  Data csrf_token = params["csrf-token"];
+  const string expected = session["csrf-token"].as<string>();
+  auto         header   = request.find("X-CSRF-Token");
 
-  if (!(csrf_token.exists()))
-    return false; // CSRF Token wasn't specified in the request
-  return csrf_token.as<string>() == session["csrf-token"].as<string>();
+  if (header != request.end() && string(header->value()) == expected)
+    return true;
+  return params["csrf-token"].defaults_to<string>("") == expected;
 }

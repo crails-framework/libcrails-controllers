@@ -3,10 +3,11 @@
 
 # include "action.hpp"
 # include "basic_authentication.hpp"
+# include <crails/http_error.hpp>
 
 namespace Crails
 {
-  struct ExceptionCSRF : public std::exception
+  struct ExceptionCSRF : public HttpException<HttpStatus::forbidden>
   {
     const char* what(void) const throw() override;
   };
@@ -19,6 +20,7 @@ namespace Crails
     CsrfController(Context&);
 
     virtual bool must_protect_from_forgery() const { return true; }
+    void reset_csrf_token();
 
   private:
     void         protect_from_forgery(void);
