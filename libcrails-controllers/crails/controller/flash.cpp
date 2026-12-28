@@ -15,6 +15,7 @@ FlashController::FlashController(Context& context) : Super(context)
 
 void FlashController::finalize()
 {
-  session["flash"].merge(flash);
+  if (flash.as_data().count() > 0)
+    session["flash"].merge(flash);
   Super::finalize();
 }
