@@ -19,6 +19,7 @@ namespace Crails
   protected:
     CsrfController(Context&);
 
+    // WARNING: when false, generation of CSRF token is ALSO disabled, a csrf token check will fail if the client makes a protected non-GET request and never went to a protected controller before.
     virtual bool must_protect_from_forgery() const { return true; }
     void reset_csrf_token();
 

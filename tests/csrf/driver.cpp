@@ -82,14 +82,19 @@ int main()
   assert(!accepted(HttpVerb::post, first));
   assert(accepted(HttpVerb::post, token()));
 
-  // An unprotected action can still render a form that will work
+  // A protected controller creates the token when the session has none
+  MemorySessionStore::reset();
+  assert(accepted(HttpVerb::get));
+  assert(token().size() == 32);
+
+  // An unprotected one does not: nothing goes in the session
   MemorySessionStore::reset();
   {
     Fixture fixture(HttpVerb::post);
     Exempt controller(*fixture);
 
     controller.initialize();
-    assert(accepted(HttpVerb::post, token()));
+    assert(MemorySessionStore::cookie.as_data().count() == 0);
   }
 
   return 0;

@@ -17,10 +17,12 @@ CsrfController::CsrfController(Context& context) : BasicAuthenticationController
 
 void CsrfController::initialize()
 {
-  if (!session["csrf-token"].exists())
-    reset_csrf_token();
   if (must_protect_from_forgery())
+  {
+    if (!session["csrf-token"].exists())
+      reset_csrf_token();
     protect_from_forgery();
+  }
 }
 
 void CsrfController::reset_csrf_token()
